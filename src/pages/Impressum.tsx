@@ -14,6 +14,10 @@ export default function Impressum() {
         <br />
         {site.zip} {site.city}
       </p>
+      <p className="border-l-2 border-rule pl-4 text-[0.875rem] leading-relaxed">
+        Diese Website ist ein unabhängiges Gestaltungsprojekt und kein Angebot eines bestehenden Betriebs: Alle
+        Firmenangaben, Namen, Adressen und Kontaktdaten auf dieser Seite sind erfunden.
+      </p>
 
       <h2>Kontakt</h2>
       <p>
