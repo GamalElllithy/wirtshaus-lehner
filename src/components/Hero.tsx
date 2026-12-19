@@ -1,58 +1,130 @@
+import { useEffect, useRef } from 'react'
+import SplitType from 'split-type'
 import { images } from '../data/images'
 import { site } from '../data/site'
-import { goToSection } from '../lib/nav'
-import { openingState } from '../lib/hours'
+import { openingState, todayLine } from '../lib/hours'
+import { gsap, prefersReducedMotion, scrollTo } from '../lib/motion'
 
 export default function Hero() {
+  const sectionRef = useRef<HTMLElement>(null)
+  const imageRef = useRef<HTMLImageElement>(null)
+  const curtainRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLHeadingElement>(null)
   const state = openingState()
 
+  useEffect(() => {
+    if (prefersReducedMotion()) {
+      if (curtainRef.current) curtainRef.current.style.display = 'none'
+      return
+    }
+
+    const ctx = gsap.context(() => {
+      const title = titleRef.current
+      const split = title ? new SplitType(title, { types: 'lines,words' }) : null
+      const fades = gsap.utils.toArray<HTMLElement>('[data-hero-fade]')
+
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
+      tl.set(curtainRef.current, { yPercent: 0 })
+        .to(curtainRef.current, { yPercent: -101, duration: 1.2, ease: 'power4.inOut' }, 0.1)
+        .fromTo(
+          imageRef.current,
+          { scale: 1.16, filter: 'brightness(0.55)' },
+          { scale: 1, filter: 'brightness(1)', duration: 2, ease: 'power2.out' },
+          0.15,
+        )
+        .from(fades, { y: 26, opacity: 0, duration: 1, stagger: 0.1 }, 0.55)
+        .from(
+          split ? split.words : [],
+          { yPercent: 118, duration: 1.15, stagger: 0.055, ease: 'power4.out' },
+          0.45,
+        )
+
+      gsap.to(imageRef.current, {
+        yPercent: 10,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: true,
+        },
+      })
+    }, sectionRef)
+
+    return () => ctx.revert()
+  }, [])
+
   return (
-    <section id="start" aria-labelledby="hero-titel" className="border-b border-rule">
-      <div className="wrap grid items-center gap-10 py-12 sm:py-14 lg:grid-cols-12 lg:gap-14 lg:py-16">
-        <div className="lg:col-span-7">
-          <p className="label">Oberbayerisches Wirtshaus · Bad Tölz</p>
-          <h1 id="hero-titel" className="h1 mt-4 max-w-[16ch]">Bayerische Küche, wie sie hierher gehört.</h1>
-          <p className="lead mt-6 max-w-[46ch]">
-            Seit 1908 an der Marktstraße. Wir kochen Brotzeit, Klassiker und Saisonales mit Produkten aus der
-            Region, jeden Tag frisch. Montag ist Ruhetag.
+    <section
+      ref={sectionRef}
+      id="start"
+      className="relative flex min-h-[100svh] flex-col overflow-hidden bg-forest-deep text-ivory"
+    >
+      <div className="absolute inset-0 overflow-hidden">
+        <img
+          ref={imageRef}
+          src={images.hero.src}
+          width={images.hero.w}
+          height={images.hero.h}
+          alt={images.hero.alt}
+          fetchPriority="high"
+          className="h-[112%] w-full object-cover object-center will-change-transform"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-forest-deep/85 via-forest-deep/40 to-forest-deep/95" />
+        <div className="absolute inset-0 bg-forest-deep/20" />
+      </div>
+
+      <div className="shell relative z-10 flex min-h-[100svh] flex-col justify-between pb-8 pt-28 sm:pb-10 sm:pt-32">
+        <div className="flex flex-1 flex-col justify-center">
+          <p className="eyebrow" data-hero-fade>
+            Bad Tölz · Oberbayern · seit 1908
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <button type="button" className="btn-primary" onClick={() => goToSection('speisekarte')}>
-              Speisekarte ansehen
-            </button>
-            <button type="button" className="btn-outline" onClick={() => goToSection('reservierung')}>
+          <h1 ref={titleRef} className="display mt-5 max-w-[15ch] text-ivory sm:mt-6">
+            Bayerische Küche, wie sie hierher gehört.
+          </h1>
+          <p className="mt-7 max-w-[30rem] body-light sm:mt-8" data-hero-fade>
+            Brotzeit, Klassiker aus der Pfanne und Gerichte, die nach Jahreszeit und Region schmecken. Täglich
+            frisch gekocht, seit vier Generationen an der Marktstraße.
+          </p>
+          <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-4" data-hero-fade>
+            <button type="button" className="btn-ox" onClick={() => scrollTo('#reservierung')} data-cursor>
               Tisch reservieren
             </button>
+            <button
+              type="button"
+              onClick={() => scrollTo('#speisekarte')}
+              className="group inline-flex items-center gap-3 font-sans text-[0.625rem] font-semibold uppercase tracking-wide2 text-ivory/80 transition-colors hover:text-ivory"
+              data-cursor
+            >
+              Zur Speisekarte
+              <span className="h-px w-8 origin-left bg-brass transition-transform duration-300 group-hover:scale-x-150" />
+            </button>
           </div>
-
-          <p className="mt-8 flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-rule pt-5 text-[0.875rem] text-ink-soft">
-            <span
-              aria-hidden="true"
-              className={`inline-block h-1.5 w-1.5 rounded-full ${state.open ? 'bg-green' : 'bg-ink-mute/60'}`}
-            />
-            <span className="font-medium text-ink">{state.headline}</span>
-            <span className="num">{state.detail}</span>
-            <span aria-hidden="true" className="hidden text-ink-mute sm:inline">·</span>
-            <span className="num">{site.kitchen}</span>
-          </p>
         </div>
 
-        <figure className="lg:col-span-5">
-          <div className="overflow-hidden bg-paper-2">
-            <img
-              src={images.stube.src}
-              width={images.stube.w}
-              height={images.stube.h}
-              alt={images.stube.alt}
-              fetchPriority="high"
-              className="aspect-[4/5] w-full object-cover object-[50%_72%]"
+        <div
+          className="mt-14 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-ivory/15 pt-5 font-sans text-[0.625rem] uppercase tracking-wide2 text-ivory/55"
+          data-hero-fade
+        >
+          <span className="num flex items-center gap-2">
+            <span
+              aria-hidden="true"
+              className={`inline-block h-1.5 w-1.5 rounded-full ${state.open ? 'bg-brass' : 'bg-ivory/30'}`}
             />
-          </div>
-          <figcaption className="mt-2.5 text-[0.75rem] leading-snug text-ink-mute">
-            Die Stube: 60 Plätze, Tische aus Ahorn, Wände aus dem Jahr 1908.
-          </figcaption>
-        </figure>
+            {todayLine()}
+          </span>
+          <span className="num hidden sm:inline">
+            {site.street} · {site.zip} {site.city}
+          </span>
+          <span className="num hidden md:inline">Warme Küche bis 21:30 Uhr</span>
+          <span className="flex items-center gap-2 text-ivory/40">
+            Scrollen
+            <span className="h-6 w-px bg-ivory/25" />
+          </span>
+        </div>
       </div>
+
+      <div ref={curtainRef} className="pointer-events-none absolute inset-0 z-20 bg-forest" aria-hidden="true" />
     </section>
   )
 }

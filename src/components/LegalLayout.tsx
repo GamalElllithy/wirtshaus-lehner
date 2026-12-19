@@ -10,15 +10,27 @@ export default function LegalLayout({
   children: ReactNode
 }) {
   return (
-    <main id="inhalt" className="border-b border-rule">
-      <div className="wrap py-12 sm:py-16">
-        <a href="#/" className="btn-quiet text-[0.8125rem]">
-          <span aria-hidden="true">←</span> Zur Startseite
-        </a>
-        <h1 className="h2 mt-6 max-w-[24ch]">{title}</h1>
-        <p className="mt-2 text-[0.8125rem] text-ink-mute">Stand: Dezember 2026</p>
-        {intro && <p className="mt-6 max-w-prose text-[0.9375rem] leading-relaxed text-ink-soft">{intro}</p>}
-        <article className="legal mt-6">{children}</article>
+    <main id="inhalt" className="bg-ivory pb-28 pt-32 sm:pt-40">
+      <div className="shell">
+        <div className="mx-auto max-w-[46rem]">
+          <a
+            href="#/"
+            className="font-sans text-[0.625rem] uppercase tracking-wide2 text-charcoal/45 transition-colors hover:text-charcoal"
+          >
+            ← Zur Startseite
+          </a>
+          <h1 className="mt-8 font-display text-[clamp(2.6rem,7vw,4.5rem)] font-light leading-[0.95] tracking-[-0.015em]">
+            {title}
+          </h1>
+          <p className="mt-3 font-sans text-[0.625rem] uppercase tracking-wide2 text-charcoal/35">
+            Stand: Dezember 2026
+          </p>
+          {intro && (
+            <p className="mt-8 font-sans text-[0.9375rem] leading-[1.85] text-charcoal/65">{intro}</p>
+          )}
+          <div className="mt-8 h-px w-full bg-charcoal/15" />
+          <article className="legal mt-8">{children}</article>
+        </div>
       </div>
     </main>
   )
