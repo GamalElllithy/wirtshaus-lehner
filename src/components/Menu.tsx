@@ -1,8 +1,26 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { additives, allergens, menu } from '../data/menu'
 import type { Dish } from '../data/menu'
+import { images } from '../data/images'
+import type { Img } from '../data/images'
+import { gsap, prefersReducedMotion } from '../lib/motion'
 
-function DishRow({ dish }: { dish: Dish }) {
+function dishImage(name: string): Img | null {
+  const n = name.toLowerCase()
+  if (n.includes('obatzda')) return images.obatzda
+  if (n.includes('brezn') || n.includes('brezel')) return images.brezel
+  if (n.includes('knödel') || n.includes('knodel')) return images.knoedel
+  if (n.includes('kartoffelsalat')) return images.kartoffelsalat
+  if (n.includes('strudel')) return images.apfelstrudel
+  if (n.includes('weißwurst') || n.includes('weisswurst')) return images.weisswurst
+  if (n.includes('haxe')) return images.haxe
+  if (n.includes('braten')) return images.schweinsbraten
+  if (n.includes('spätzle') || n.includes('spaetzle')) return images.kaesespaetzle
+  if (n.includes('schmarrn')) return images.kaiserschmarrn
+  return null
+}
+
+function DishRow({ dish, onPreview }: { dish: Dish; onPreview?: (img: Img | null) => void }) {
   const meta = [
     dish.allergens?.length ? dish.allergens.join(', ') : null,
     dish.additives?.length ? `Zusatzstoffe ${dish.additives.join(', ')}` : null,
@@ -10,7 +28,11 @@ function DishRow({ dish }: { dish: Dish }) {
   ].filter(Boolean)
 
   return (
-    <li className="border-b border-charcoal/10 pb-5">
+    <li
+      className="border-b border-charcoal/10 pb-5"
+      onMouseEnter={() => onPreview?.(dishImage(dish.name))}
+      onMouseLeave={() => onPreview?.(null)}
+    >
       <div className="flex items-baseline gap-4">
         <h4 className="font-display text-[1.3125rem] font-normal leading-snug text-charcoal">{dish.name}</h4>
         <span aria-hidden="true" className="mb-1 flex-1 border-b border-dotted border-charcoal/20" />
@@ -33,9 +55,47 @@ function DishRow({ dish }: { dish: Dish }) {
 export default function Menu() {
   const [active, setActive] = useState(menu[0].id)
   const category = menu.find((c) => c.id === active) ?? menu[0]
+  const previewRef = useRef<HTMLDivElement>(null)
+  const previewImgRef = useRef<HTMLImageElement>(null)
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return
+    if (window.matchMedia('(pointer: coarse)').matches) return
+    const el = previewRef.current
+    if (!el) return
+    gsap.set(el, { xPercent: 0, yPercent: -50, scale: 0.92, opacity: 0 })
+    const xTo = gsap.quickTo(el, 'x', { duration: 0.55, ease: 'power3' })
+    const yTo = gsap.quickTo(el, 'y', { duration: 0.55, ease: 'power3' })
+    const onMove = (event: MouseEvent) => {
+      xTo(event.clientX + 26)
+      yTo(event.clientY)
+    }
+    window.addEventListener('mousemove', onMove)
+    return () => window.removeEventListener('mousemove', onMove)
+  }, [])
+
+  const showPreview = (img: Img | null) => {
+    const el = previewRef.current
+    if (!el || !previewImgRef.current) return
+    if (img) {
+      previewImgRef.current.src = img.src
+      previewImgRef.current.alt = ''
+      gsap.to(el, { opacity: 1, scale: 1, duration: 0.4, ease: 'power2.out' })
+    } else {
+      gsap.to(el, { opacity: 0, scale: 0.92, duration: 0.25, ease: 'power2.out' })
+    }
+  }
 
   return (
     <section id="speisekarte" className="bg-ivory py-24 sm:py-28">
+      <div
+        ref={previewRef}
+        aria-hidden="true"
+        className="pointer-events-none fixed left-0 top-0 z-[60] hidden w-[15rem] overflow-hidden bg-ivory-dim opacity-0 lg:block"
+      >
+        <img ref={previewImgRef} alt="" className="aspect-[4/3] w-full object-cover" />
+      </div>
+
       <div className="shell">
         <div className="grid gap-10 lg:grid-cols-12 lg:gap-16">
           <div className="lg:col-span-7">
@@ -93,7 +153,7 @@ export default function Menu() {
           </div>
           <ul className="grid gap-x-16 gap-y-6 md:grid-cols-2">
             {category.dishes.map((dish) => (
-              <DishRow key={dish.name} dish={dish} />
+              <DishRow key={dish.name} dish={dish} onPreview={showPreview} />
             ))}
           </ul>
         </div>

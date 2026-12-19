@@ -8,50 +8,58 @@ import { gsap, prefersReducedMotion, scrollTo } from '../lib/motion'
 export default function Hero() {
   const sectionRef = useRef<HTMLElement>(null)
   const imageRef = useRef<HTMLImageElement>(null)
-  const curtainRef = useRef<HTMLDivElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   const state = openingState()
 
   useEffect(() => {
-    if (prefersReducedMotion()) {
-      if (curtainRef.current) curtainRef.current.style.display = 'none'
-      return
+    if (prefersReducedMotion()) return
+
+    let ctx: gsap.Context | null = null
+    let started = false
+
+    const start = () => {
+      if (started) return
+      started = true
+      ctx = gsap.context(() => {
+        const title = titleRef.current
+        const split = title ? new SplitType(title, { types: 'lines,words' }) : null
+        const fades = gsap.utils.toArray<HTMLElement>('[data-hero-fade]')
+
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
+        tl.fromTo(
+          imageRef.current,
+          { scale: 1.18, filter: 'brightness(0.5)' },
+          { scale: 1, filter: 'brightness(1)', duration: 2.4, ease: 'power2.out' },
+          0,
+        )
+          .from(fades, { y: 26, opacity: 0, duration: 1.1, stagger: 0.11 }, 0.15)
+          .from(
+            split ? split.words : [],
+            { yPercent: 118, duration: 1.2, stagger: 0.06, ease: 'power4.out' },
+            0.1,
+          )
+
+        gsap.to(imageRef.current, {
+          yPercent: 10,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: 'top top',
+            end: 'bottom top',
+            scrub: true,
+          },
+        })
+      }, sectionRef)
     }
 
-    const ctx = gsap.context(() => {
-      const title = titleRef.current
-      const split = title ? new SplitType(title, { types: 'lines,words' }) : null
-      const fades = gsap.utils.toArray<HTMLElement>('[data-hero-fade]')
+    window.addEventListener('wirtshaus:ready', start)
+    const fallback = window.setTimeout(start, 2600)
 
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } })
-      tl.set(curtainRef.current, { yPercent: 0 })
-        .to(curtainRef.current, { yPercent: -101, duration: 1.2, ease: 'power4.inOut' }, 0.1)
-        .fromTo(
-          imageRef.current,
-          { scale: 1.16, filter: 'brightness(0.55)' },
-          { scale: 1, filter: 'brightness(1)', duration: 2, ease: 'power2.out' },
-          0.15,
-        )
-        .from(fades, { y: 26, opacity: 0, duration: 1, stagger: 0.1 }, 0.55)
-        .from(
-          split ? split.words : [],
-          { yPercent: 118, duration: 1.15, stagger: 0.055, ease: 'power4.out' },
-          0.45,
-        )
-
-      gsap.to(imageRef.current, {
-        yPercent: 10,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: 'top top',
-          end: 'bottom top',
-          scrub: true,
-        },
-      })
-    }, sectionRef)
-
-    return () => ctx.revert()
+    return () => {
+      window.removeEventListener('wirtshaus:ready', start)
+      window.clearTimeout(fallback)
+      ctx?.revert()
+    }
   }, [])
 
   return (
@@ -123,8 +131,6 @@ export default function Hero() {
           </span>
         </div>
       </div>
-
-      <div ref={curtainRef} className="pointer-events-none absolute inset-0 z-20 bg-forest" aria-hidden="true" />
     </section>
   )
 }

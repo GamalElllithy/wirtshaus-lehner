@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { images } from '../data/images'
+import { ScrollTrigger, gsap, prefersReducedMotion } from '../lib/motion'
 
 const chapters = [
   { year: '1908', text: 'Das Haus an der Marktstraße wird als Gasthaus erbaut, zwei Straßen von der Isar entfernt.' },
@@ -7,8 +9,44 @@ const chapters = [
 ]
 
 export default function Heritage() {
+  const sectionRef = useRef<HTMLElement>(null)
+  const ghostRef = useRef<HTMLSpanElement>(null)
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return
+    const section = sectionRef.current
+    const ghost = ghostRef.current
+    if (!section || !ghost) return
+
+    const ctx = gsap.context(() => {
+      const list = section.querySelector('[data-chapters]')
+      ScrollTrigger.create({
+        trigger: list ?? section,
+        start: 'top 75%',
+        end: 'bottom 55%',
+        onUpdate: (self) => {
+          const index = Math.min(chapters.length - 1, Math.floor(self.progress * chapters.length + 0.15))
+          const next = chapters[Math.max(0, index)].year
+          if (ghost.textContent !== next) {
+            ghost.textContent = next
+            gsap.fromTo(ghost, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.7, ease: 'power2.out' })
+          }
+        },
+      })
+    }, section)
+
+    return () => ctx.revert()
+  }, [])
+
   return (
-    <section id="erbe" className="relative overflow-hidden bg-forest-deep py-24 text-ivory sm:py-32">
+    <section ref={sectionRef} id="erbe" className="relative overflow-hidden bg-forest-deep py-24 text-ivory sm:py-32">
+      <span
+        ref={ghostRef}
+        aria-hidden="true"
+        className="pointer-events-none absolute right-0 top-1/2 hidden -translate-y-1/2 select-none pr-4 text-right font-display text-[15vw] font-light leading-none text-ivory/[0.06] lg:block"
+      >
+        1908
+      </span>
       <div className="shell grid gap-14 lg:grid-cols-12 lg:gap-16">
         <div className="lg:col-span-6">
           <p className="eyebrow" data-reveal>
@@ -23,7 +61,7 @@ export default function Heritage() {
             wenn man früh genug kommt.
           </p>
 
-          <ul className="mt-12 space-y-6 border-t border-ivory/15 pt-8">
+          <ul data-chapters className="mt-12 space-y-6 border-t border-ivory/15 pt-8">
             {chapters.map((chapter) => (
               <li key={chapter.year} className="grid grid-cols-[4.5rem_1fr] gap-4" data-reveal>
                 <span className="font-display text-[1.25rem] leading-none text-brass">{chapter.year}</span>

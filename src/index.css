@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+@keyframes marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
 @font-face {
   font-family: 'Cormorant Garamond';
   src: url('./assets/fonts/CormorantGaramond-300.woff2') format('woff2');
@@ -163,6 +172,17 @@
   }
   .legal a {
     @apply text-charcoal underline decoration-brass decoration-1 underline-offset-4;
+  }
+  .marquee-track {
+    animation: marquee-scroll 42s linear infinite;
+  }
+  .marquee-track:hover {
+    animation-play-state: paused;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marquee-track {
+      animation: none;
+    }
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;

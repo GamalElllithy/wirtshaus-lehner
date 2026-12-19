@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import Header from './components/Header'
 import Hero from './components/Hero'
+import Opener from './components/Opener'
+import Marquee from './components/Marquee'
+import Counters from './components/Counters'
 import Philosophy from './components/Philosophy'
 import Signatures from './components/Signatures'
 import Menu from './components/Menu'
@@ -32,6 +35,7 @@ function Shell() {
   const mainRef = useRef<HTMLDivElement>(null)
   const curtainRef = useRef<HTMLDivElement>(null)
   const { consent } = useConsent()
+  const firstRoute = useRef(true)
 
   useEffect(() => {
     startSmoothScroll()
@@ -54,7 +58,7 @@ function Shell() {
   useEffect(() => {
     scrollToTop(true)
 
-    if (!prefersReducedMotion() && curtainRef.current) {
+    if (!firstRoute.current && !prefersReducedMotion() && curtainRef.current) {
       gsap.fromTo(
         curtainRef.current,
         { yPercent: 0 },
@@ -62,6 +66,7 @@ function Shell() {
       )
     }
 
+    firstRoute.current = false
     const cleanup = initReveals(mainRef.current)
     const refresh = window.setTimeout(() => ScrollTrigger.refresh(), 400)
     return () => {
@@ -92,6 +97,7 @@ function Shell() {
         Zum Inhalt springen
       </a>
 
+      <Opener />
       <Cursor />
       <Header onHome={goHome} solidBar={route !== 'home'} />
 
@@ -99,10 +105,12 @@ function Shell() {
         {route === 'home' && (
           <main id="inhalt">
             <Hero />
+            <Marquee />
             <Philosophy />
             <Signatures />
             <Menu />
             <Heritage />
+            <Counters />
             <Inside />
             <Lage />
             <Reservation prefill={prefill} />
